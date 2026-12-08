@@ -4,16 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel de Controle de Chamados e Atendimentos TI</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- jsPDF para exportação em PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-    <!-- Fonte Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -91,15 +86,12 @@
         .dark #ticketsTableBody td[title] {
             color: #cbd5e1;
         }
-        #ticketsTableBody tr {
-            filter: none;
-        }
+        #ticketsTableBody tr { filter: none; }
         #ticketsTableBody, #ticketsTableBody * {
             filter: none !important;
             backdrop-filter: none !important;
         }
 
-        /* Remove setas do input number no modal de duplicação */
         #duplicateQuantity::-webkit-outer-spin-button,
         #duplicateQuantity::-webkit-inner-spin-button {
             -webkit-appearance: none;
@@ -267,7 +259,7 @@
             <div class="p-4 border-b border-slate-200/70 dark:border-slate-800 flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
                 <div class="relative w-full md:w-80">
                     <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" id="searchInput" placeholder="Buscar nº, descrição, sala ou solicitante..."
+                    <input type="text" id="searchInput" placeholder="Buscar nº, descrição, sala, solicitante ou analista..."
                         class="w-full pl-9 pr-4 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition placeholder:text-slate-400">
                 </div>
 
@@ -299,7 +291,8 @@
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Data/Hora</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Solicitante / Local</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Unidade</th>
-                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">O que foi feito</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Analista</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Detalhes da Solução</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Categoria</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Status</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-right">Ações</th>
@@ -318,7 +311,7 @@
 
     <!-- ===================== MODAL: NOVO/EDITAR REGISTRO ===================== -->
     <div id="ticketModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all animate-fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all animate-fade-in max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-5">
                 <h3 id="modalTitle" class="text-base font-bold tracking-tight">Registrar Atendimento</h3>
                 <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -352,7 +345,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Descrição do Atendimento *</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Detalhes da Solução *</label>
                     <textarea id="ticketDescription" required rows="2" placeholder="Ex: Troca do cabo HDMI na PSL da sala..."
                         class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition resize-none"></textarea>
                 </div>
@@ -371,10 +364,18 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Unidade</label>
-                    <input type="text" id="ticketUnit" placeholder="Ex: EMED / EFAI / Administrativo"
-                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Unidade</label>
+                        <input type="text" id="ticketUnit" placeholder="Ex: EMED / EFAI / Administrativo"
+                            class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Analista</label>
+                        <input type="text" id="ticketAnalyst" placeholder="Ex: João Silva"
+                            class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -467,9 +468,7 @@
                 </button>
             </div>
 
-            <div id="duplicateOriginalPreview" class="mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700">
-                <!-- Preenchido dinamicamente -->
-            </div>
+            <div id="duplicateOriginalPreview" class="mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700"></div>
 
             <form id="duplicateForm" onsubmit="confirmDuplicate(event)" class="space-y-4">
                 <input type="hidden" id="duplicateSourceId">
@@ -579,6 +578,7 @@
                         requester: 'Prof. Marcos',
                         location: 'Sala 11 (EMED)',
                         unit: 'EMED',
+                        analyst: 'João Silva',
                         category: 'Projetor/Mídia',
                         datetime: now.toISOString()
                     },
@@ -590,12 +590,15 @@
                         requester: 'Prof. Ana',
                         location: 'Sala 12 (EMED)',
                         unit: 'EMED',
+                        analyst: 'Maria Souza',
                         category: 'Projetor/Mídia',
                         datetime: yesterday.toISOString()
                     }
                 ];
                 saveToLocalStorage();
             }
+            // Normaliza registros antigos (adiciona campo analyst se ausente)
+            tickets = tickets.map(t => ({ ...t, analyst: t.analyst || '' }));
             refreshView();
         }
 
@@ -669,7 +672,8 @@
                                       (t.description || '').toLowerCase().includes(search) ||
                                       (t.requester || '').toLowerCase().includes(search) ||
                                       (t.location || '').toLowerCase().includes(search) ||
-                                      (t.unit || '').toLowerCase().includes(search);
+                                      (t.unit || '').toLowerCase().includes(search) ||
+                                      (t.analyst || '').toLowerCase().includes(search);
 
                 const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
                 const matchesCategory = categoryFilter === 'all' || t.category === categoryFilter;
@@ -730,6 +734,7 @@
                 const requesterText = t.requester || 'Não informado';
                 const locationText = t.location || 'Não informado';
                 const unitText = t.unit || 'Não informada';
+                const analystText = t.analyst || 'Não informado';
 
                 tr.innerHTML = `
                     <td class="py-3 px-4">${ticketBadge}</td>
@@ -739,6 +744,11 @@
                         <div class="text-slate-400 dark:text-slate-500">${escapeHtml(locationText)}</div>
                     </td>
                     <td class="py-3 px-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(unitText)}</td>
+                    <td class="py-3 px-4 text-[11px]">
+                        <span class="inline-flex items-center gap-1.5 font-medium text-brand-600 dark:text-brand-400">
+                            <i data-lucide="user-check" class="w-3 h-3"></i>${escapeHtml(analystText)}
+                        </span>
+                    </td>
                     <td class="py-3 px-4 text-xs max-w-xs text-slate-600 dark:text-slate-300 leading-relaxed" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
                     <td class="py-3 px-4 text-[11px] text-slate-500 dark:text-slate-400 font-medium">${escapeHtml(t.category)}</td>
                     <td class="py-3 px-4">${statusBadge}</td>
@@ -794,6 +804,7 @@
             if (!isEdit) {
                 document.getElementById('ticketForm').reset();
                 document.getElementById('ticketId').value = '';
+                document.getElementById('ticketAnalyst').value = '';
                 document.getElementById('isPendingToggle').checked = false;
                 togglePendingMode();
 
@@ -851,6 +862,7 @@
             const requester = document.getElementById('ticketRequester').value.trim();
             const location = document.getElementById('ticketLocation').value.trim();
             const unit = document.getElementById('ticketUnit').value.trim();
+            const analyst = document.getElementById('ticketAnalyst').value.trim();
             const category = document.getElementById('ticketCategory').value;
             const status = isPending ? 'Aguardando Chamado' : document.getElementById('ticketStatus').value;
             const datetime = document.getElementById('ticketDateTime').value;
@@ -858,7 +870,7 @@
             if (id) {
                 const index = tickets.findIndex(t => t.id === id);
                 if (index !== -1) {
-                    tickets[index] = { id, number, description, requester, location, unit, category, status, datetime };
+                    tickets[index] = { id, number, description, requester, location, unit, analyst, category, status, datetime };
                     showToast('Atendimento atualizado com sucesso!');
                 }
             } else {
@@ -869,6 +881,7 @@
                     requester,
                     location,
                     unit,
+                    analyst,
                     category,
                     status,
                     datetime
@@ -899,6 +912,7 @@
             document.getElementById('ticketRequester').value = ticket.requester || '';
             document.getElementById('ticketLocation').value = ticket.location || '';
             document.getElementById('ticketUnit').value = ticket.unit || '';
+            document.getElementById('ticketAnalyst').value = ticket.analyst || '';
             document.getElementById('ticketCategory').value = ticket.category || 'Suporte Geral';
             document.getElementById('ticketStatus').value = ticket.status || 'Concluído';
 
@@ -918,7 +932,7 @@
             }
         }
 
-        // ==================== DUPLICAÇÃO DE CHAMADOS ====================
+        // ==================== DUPLICAÇÃO ====================
 
         function openDuplicateModal(id) {
             const ticket = tickets.find(t => t.id === id);
@@ -927,7 +941,6 @@
             document.getElementById('duplicateSourceId').value = ticket.id;
             document.getElementById('duplicateQuantity').value = 1;
 
-            // Preview do original
             const preview = document.getElementById('duplicateOriginalPreview');
             const numberLabel = ticket.number ? `#${escapeHtml(ticket.number)}` : 'Sem nº';
             const desc = escapeHtml(ticket.description || '');
@@ -937,7 +950,7 @@
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 break-words">${numberLabel} — ${descShort}</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(ticket.requester || 'Não informado')} • ${escapeHtml(ticket.unit || 'Sem unidade')}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(ticket.requester || 'Não informado')} • ${escapeHtml(ticket.unit || 'Sem unidade')} • ${escapeHtml(ticket.analyst || 'Sem analista')}</div>
                     </div>
                     <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">${escapeHtml(ticket.status)}</span>
                 </div>
@@ -1017,13 +1030,13 @@
                     requester: source.requester,
                     location: source.location,
                     unit: source.unit,
+                    analyst: source.analyst,
                     category: source.category,
                     status: newStatus,
                     datetime: newDateTime
                 });
             }
 
-            // Insere as cópias no início (mais recentes primeiro)
             tickets = [...copies.reverse(), ...tickets];
             saveToLocalStorage();
             refreshView();
@@ -1067,88 +1080,25 @@
                 data: {
                     labels: days,
                     datasets: [
-                        {
-                            label: 'Chamados Concluídos',
-                            data: completedCounts,
-                            backgroundColor: '#10b981',
-                            borderRadius: 6,
-                            borderSkipped: false,
-                            maxBarThickness: 22
-                        },
-                        {
-                            label: 'Aguardando Chamado',
-                            data: pendingCounts,
-                            backgroundColor: '#f59e0b',
-                            borderRadius: 6,
-                            borderSkipped: false,
-                            maxBarThickness: 22
-                        }
+                        { label: 'Chamados Concluídos', data: completedCounts, backgroundColor: '#10b981', borderRadius: 6, borderSkipped: false, maxBarThickness: 22 },
+                        { label: 'Aguardando Chamado', data: pendingCounts, backgroundColor: '#f59e0b', borderRadius: 6, borderSkipped: false, maxBarThickness: 22 }
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: {
-                        padding: { top: 8, right: 12, bottom: 4, left: 8 }
-                    },
+                    responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 8, right: 12, bottom: 4, left: 8 } },
                     plugins: {
                         legend: {
-                            position: 'top',
-                            align: 'end',
-                            labels: {
-                                color: textColor,
-                                boxWidth: 10,
-                                boxHeight: 10,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                padding: 20,
-                                font: { family: fontFamily, size: 11, weight: '600' }
-                            }
+                            position: 'top', align: 'end',
+                            labels: { color: textColor, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', padding: 20, font: { family: fontFamily, size: 11, weight: '600' } }
                         },
-                        tooltip: {
-                            backgroundColor: isDark ? '#1e293b' : '#0f172a',
-                            titleFont: { family: fontFamily, size: 12, weight: '600' },
-                            bodyFont: { family: fontFamily, size: 11 },
-                            padding: 14,
-                            cornerRadius: 8,
-                            displayColors: true,
-                            boxPadding: 6,
-                            titleMarginBottom: 8,
-                            bodySpacing: 6
-                        }
+                        tooltip: { backgroundColor: isDark ? '#1e293b' : '#0f172a', titleFont: { family: fontFamily, size: 12, weight: '600' }, bodyFont: { family: fontFamily, size: 11 }, padding: 14, cornerRadius: 8, displayColors: true, boxPadding: 6, titleMarginBottom: 8, bodySpacing: 6 }
                     },
                     scales: {
-                        x: {
-                            stacked: true,
-                            ticks: {
-                                color: textColor,
-                                font: { family: fontFamily, size: 10, weight: '500' },
-                                maxRotation: 0,
-                                autoSkip: true,
-                                autoSkipPadding: 8
-                            },
-                            grid: { display: false },
-                            border: { display: false }
-                        },
-                        y: {
-                            stacked: true,
-                            ticks: {
-                                color: textColor,
-                                precision: 0,
-                                font: { family: fontFamily, size: 10, weight: '500' },
-                                padding: 8
-                            },
-                            grid: { color: gridColor, drawBorder: false },
-                            border: { display: false },
-                            beginAtZero: true
-                        }
+                        x: { stacked: true, ticks: { color: textColor, font: { family: fontFamily, size: 10, weight: '500' }, maxRotation: 0, autoSkip: true, autoSkipPadding: 8 }, grid: { display: false }, border: { display: false } },
+                        y: { stacked: true, ticks: { color: textColor, precision: 0, font: { family: fontFamily, size: 10, weight: '500' }, padding: 8 }, grid: { color: gridColor, drawBorder: false }, border: { display: false }, beginAtZero: true }
                     },
-                    datasets: {
-                        bar: {
-                            categoryPercentage: 0.7,
-                            barPercentage: 0.85
-                        }
-                    }
+                    datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.85 } }
                 }
             });
 
@@ -1164,45 +1114,19 @@
                 type: 'doughnut',
                 data: {
                     labels: ['Concluídos', 'Aguardando', 'Em Andamento'],
-                    datasets: [{
-                        data: [completedTotal, pendingTotal, inProgressTotal],
-                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
-                        borderWidth: 0,
-                        hoverOffset: 6,
-                        spacing: 2
-                    }]
+                    datasets: [{ data: [completedTotal, pendingTotal, inProgressTotal], backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'], borderWidth: 0, hoverOffset: 6, spacing: 2 }]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '68%',
+                    responsive: true, maintainAspectRatio: false, cutout: '68%',
                     plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                color: textColor,
-                                font: { family: fontFamily, size: 10, weight: '600' },
-                                boxWidth: 8,
-                                boxHeight: 8,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                padding: 12
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: isDark ? '#1e293b' : '#0f172a',
-                            titleFont: { family: fontFamily, size: 12, weight: '600' },
-                            bodyFont: { family: fontFamily, size: 11 },
-                            padding: 12,
-                            cornerRadius: 8,
-                            boxPadding: 4
-                        }
+                        legend: { position: 'bottom', labels: { color: textColor, font: { family: fontFamily, size: 10, weight: '600' }, boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 12 } },
+                        tooltip: { backgroundColor: isDark ? '#1e293b' : '#0f172a', titleFont: { family: fontFamily, size: 12, weight: '600' }, bodyFont: { family: fontFamily, size: 11 }, padding: 12, cornerRadius: 8, boxPadding: 4 }
                     }
                 }
             });
         }
 
-        // ==================== EXPORTAÇÃO ====================
+        // ==================== EXPORTAÇÕES ====================
 
         function exportJSON() {
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tickets, null, 2));
@@ -1217,9 +1141,9 @@
                 alert('Não há dados para exportar.');
                 return;
             }
-            let csv = 'ID,NumeroChamado,Status,Solicitante,Local,Unidade,Descricao,Categoria,DataHora\n';
+            let csv = 'ID,NumeroChamado,Status,Solicitante,Local,Unidade,Analista,Categoria,DetalhesDaSolucao,DataHora\n';
             tickets.forEach(t => {
-                csv += `"${t.id}","${t.number || ''}","${t.status}","${(t.requester || '').replace(/"/g, '""')}","${(t.location || '').replace(/"/g, '""')}","${(t.unit || '').replace(/"/g, '""')}","${(t.description || '').replace(/"/g, '""')}","${t.category}","${t.datetime}"\n`;
+                csv += `"${t.id}","${t.number || ''}","${t.status}","${(t.requester || '').replace(/"/g, '""')}","${(t.location || '').replace(/"/g, '""')}","${(t.unit || '').replace(/"/g, '""')}","${(t.analyst || '').replace(/"/g, '""')}","${t.category}","${(t.description || '').replace(/"/g, '""')}","${t.datetime}"\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
@@ -1243,7 +1167,11 @@
                 const periodKey = document.getElementById('statPeriodFilter').value;
                 const periodTickets = filterByPeriod(tickets, periodKey);
                 const completedTickets = periodTickets.filter(t => t.status === 'Concluído' && t.number);
+                const pendingTickets = periodTickets.filter(t => t.status === 'Aguardando Chamado');
+                const inProgressTickets = periodTickets.filter(t => t.status === 'Em Andamento');
                 const totalAtendidos = completedTickets.length;
+                const totalGeral = periodTickets.length;
+                const taxaConclusao = totalGeral > 0 ? Math.round((totalAtendidos / totalGeral) * 100) : 0;
 
                 const periodLabels = {
                     today: 'Hoje',
@@ -1254,109 +1182,251 @@
                 };
                 const periodLabel = periodLabels[periodKey] || 'Período selecionado';
 
-                // Cabeçalho
+                // ============ CABEÇALHO ============
                 doc.setFillColor(16, 185, 129);
-                doc.rect(0, 0, pageWidth, 38, 'F');
+                doc.rect(0, 0, pageWidth, 42, 'F');
 
                 doc.setFillColor(5, 150, 105);
-                doc.rect(0, 34, pageWidth, 4, 'F');
+                doc.rect(0, 38, pageWidth, 4, 'F');
 
                 doc.setTextColor(255, 255, 255);
                 doc.setFont('helvetica', 'bold');
-                doc.setFontSize(20);
-                doc.text('Gestão de Atendimentos', 14, 16);
+                doc.setFontSize(22);
+                doc.text('Gestão de Atendimentos TI', 14, 18);
 
-                doc.setFontSize(12);
+                doc.setFontSize(11);
                 doc.setFont('helvetica', 'normal');
-                doc.text('Relatório de Chamados Finalizados', 14, 24);
+                doc.text('Relatório Analítico de Chamados', 14, 27);
 
-                doc.setFontSize(9);
+                doc.setFontSize(8);
                 doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, pageWidth - 14, 16, { align: 'right' });
                 doc.text(`Período: ${periodLabel}`, pageWidth - 14, 24, { align: 'right' });
+                doc.text(`Total de registros: ${totalGeral}`, pageWidth - 14, 32, { align: 'right' });
 
-                // Card destaque
-                let currentY = 50;
+                let currentY = 52;
 
-                doc.setFillColor(236, 253, 245);
-                doc.roundedRect(14, currentY, pageWidth - 28, 30, 4, 4, 'F');
-                doc.setFillColor(16, 185, 129);
-                doc.roundedRect(14, currentY, 5, 30, 2.5, 2.5, 'F');
+                // ============ CARDS DE RESUMO ============
+                const cardW = (pageWidth - 28 - 9) / 4;
+                const cardH = 24;
+                const cardData = [
+                    { label: 'TOTAL', value: totalGeral, color: [59, 130, 246], bg: [239, 246, 255] },
+                    { label: 'CONCLUÍDOS', value: totalAtendidos, color: [16, 185, 129], bg: [236, 253, 245] },
+                    { label: 'AGUARDANDO', value: pendingTickets.length, color: [245, 158, 11], bg: [255, 251, 235] },
+                    { label: 'EM ANDAMENTO', value: inProgressTickets.length, color: [99, 102, 241], bg: [238, 242, 255] }
+                ];
 
-                doc.setTextColor(71, 85, 105);
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(10);
-                doc.text('TOTAL DE CHAMADOS FINALIZADOS', 24, currentY + 10);
+                cardData.forEach((card, i) => {
+                    const x = 14 + i * (cardW + 3);
+                    doc.setFillColor(...card.bg);
+                    doc.roundedRect(x, currentY, cardW, cardH, 2.5, 2.5, 'F');
+                    doc.setFillColor(...card.color);
+                    doc.roundedRect(x, currentY, 3, cardH, 1.5, 1.5, 'F');
 
-                doc.setTextColor(5, 150, 105);
+                    doc.setTextColor(100, 116, 139);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7);
+                    doc.text(card.label, x + 6, currentY + 7);
+
+                    doc.setTextColor(...card.color);
+                    doc.setFontSize(16);
+                    doc.text(String(card.value), x + 6, currentY + 18);
+                });
+
+                currentY += cardH + 6;
+
+                // ============ TAXA DE CONCLUSÃO ============
+                doc.setFillColor(241, 245, 249);
+                doc.roundedRect(14, currentY, pageWidth - 28, 14, 2, 2, 'F');
+                if (taxaConclusao > 0) {
+                    doc.setFillColor(16, 185, 129);
+                    doc.roundedRect(14, currentY, Math.max(20, (pageWidth - 28) * (taxaConclusao / 100)), 14, 2, 2, 'F');
+                }
+                doc.setTextColor(255, 255, 255);
                 doc.setFont('helvetica', 'bold');
-                doc.setFontSize(22);
-                doc.text(String(totalAtendidos), 24, currentY + 24);
-
-                doc.setTextColor(100, 116, 139);
-                doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);
-                doc.text(`no período: ${periodLabel}`, pageWidth - 20, currentY + 24, { align: 'right' });
+                doc.text(`Taxa de Conclusão: ${taxaConclusao}%`, pageWidth / 2, currentY + 9, { align: 'center' });
 
-                currentY += 42;
+                currentY += 22;
 
-                // Tabela por unidade
+                // ============ POR UNIDADE ============
                 if (completedTickets.length > 0) {
-                    doc.setFontSize(12);
+                    doc.setFontSize(11);
                     doc.setFont('helvetica', 'bold');
                     doc.setTextColor(30, 41, 59);
-                    doc.text('Unidades dos Atendimentos Realizados', 14, currentY);
-
-                    currentY += 6;
+                    doc.text('Atendimentos por Unidade', 14, currentY);
+                    currentY += 4;
 
                     const unitMap = {};
                     completedTickets.forEach(t => {
                         const u = (t.unit && t.unit.trim() !== '') ? t.unit.trim() : 'Não informada';
                         unitMap[u] = (unitMap[u] || 0) + 1;
                     });
-
                     const unitRows = Object.entries(unitMap)
                         .sort((a, b) => b[1] - a[1])
-                        .map(([unit, count]) => [unit, String(count)]);
+                        .map(([unit, count]) => [unit, String(count), `${Math.round((count / totalAtendidos) * 100)}%`]);
 
                     doc.autoTable({
                         startY: currentY,
-                        head: [['Unidade', 'Total de Chamados Finalizados']],
+                        head: [['Unidade', 'Chamados', '% do Total']],
                         body: unitRows,
                         theme: 'grid',
-                        headStyles: {
-                            fillColor: [16, 185, 129],
-                            textColor: 255,
-                            fontStyle: 'bold',
-                            fontSize: 10,
-                            halign: 'left'
-                        },
-                        bodyStyles: {
-                            fontSize: 10,
-                            textColor: [51, 65, 85],
-                            cellPadding: 4
-                        },
-                        alternateRowStyles: {
-                            fillColor: [236, 253, 245]
-                        },
+                        headStyles: { fillColor: [16, 185, 129], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+                        bodyStyles: { fontSize: 9, textColor: [51, 65, 85], cellPadding: 3 },
+                        alternateRowStyles: { fillColor: [240, 253, 244] },
                         columnStyles: {
-                            0: { cellWidth: 120, fontStyle: 'bold' },
-                            1: { cellWidth: 50, halign: 'center', fontStyle: 'bold' }
+                            0: { cellWidth: 110, fontStyle: 'bold' },
+                            1: { cellWidth: 35, halign: 'center', fontStyle: 'bold' },
+                            2: { cellWidth: 35, halign: 'center' }
                         },
-                        margin: { left: 14, right: 14 },
+                        margin: { left: 14, right: 14 }
+                    });
+                    currentY = doc.lastAutoTable.finalY + 8;
+                }
+
+                // ============ POR ANALISTA ============
+                const analystMap = {};
+                completedTickets.forEach(t => {
+                    const a = (t.analyst && t.analyst.trim() !== '') ? t.analyst.trim() : 'Não informado';
+                    analystMap[a] = (analystMap[a] || 0) + 1;
+                });
+
+                if (Object.keys(analystMap).length > 0) {
+                    if (currentY > pageHeight - 60) { doc.addPage(); currentY = 20; }
+
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 41, 59);
+                    doc.text('Produtividade por Analista', 14, currentY);
+                    currentY += 4;
+
+                    const analystRows = Object.entries(analystMap)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([analyst, count], idx) => [
+                            `${idx + 1}º`,
+                            analyst,
+                            String(count),
+                            `${Math.round((count / totalAtendidos) * 100)}%`
+                        ]);
+
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['#', 'Analista', 'Chamados', '% do Total']],
+                        body: analystRows,
+                        theme: 'grid',
+                        headStyles: { fillColor: [99, 102, 241], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+                        bodyStyles: { fontSize: 9, textColor: [51, 65, 85], cellPadding: 3 },
+                        alternateRowStyles: { fillColor: [238, 242, 255] },
+                        columnStyles: {
+                            0: { cellWidth: 15, halign: 'center', fontStyle: 'bold' },
+                            1: { cellWidth: 100, fontStyle: 'bold' },
+                            2: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
+                            3: { cellWidth: 33, halign: 'center' }
+                        },
+                        margin: { left: 14, right: 14 }
+                    });
+                    currentY = doc.lastAutoTable.finalY + 8;
+                }
+
+                // ============ POR CATEGORIA ============
+                const catMap = {};
+                completedTickets.forEach(t => {
+                    const c = t.category || 'Sem categoria';
+                    catMap[c] = (catMap[c] || 0) + 1;
+                });
+
+                if (Object.keys(catMap).length > 0) {
+                    if (currentY > pageHeight - 60) { doc.addPage(); currentY = 20; }
+
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 41, 59);
+                    doc.text('Atendimentos por Categoria', 14, currentY);
+                    currentY += 4;
+
+                    const catRows = Object.entries(catMap)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([cat, count]) => [cat, String(count), `${Math.round((count / totalAtendidos) * 100)}%`]);
+
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Categoria', 'Chamados', '% do Total']],
+                        body: catRows,
+                        theme: 'grid',
+                        headStyles: { fillColor: [59, 130, 246], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+                        bodyStyles: { fontSize: 9, textColor: [51, 65, 85], cellPadding: 3 },
+                        alternateRowStyles: { fillColor: [239, 246, 255] },
+                        columnStyles: {
+                            0: { cellWidth: 110, fontStyle: 'bold' },
+                            1: { cellWidth: 35, halign: 'center', fontStyle: 'bold' },
+                            2: { cellWidth: 35, halign: 'center' }
+                        },
+                        margin: { left: 14, right: 14 }
+                    });
+                    currentY = doc.lastAutoTable.finalY + 8;
+                }
+
+                // ============ DETALHAMENTO ============
+                if (completedTickets.length > 0) {
+                    if (currentY > pageHeight - 60) { doc.addPage(); currentY = 20; }
+
+                    doc.setFontSize(11);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 41, 59);
+                    doc.text('Detalhamento dos Chamados Finalizados', 14, currentY);
+                    currentY += 4;
+
+                    const detailRows = completedTickets
+                        .sort((a, b) => new Date(a.datetime) - new Date(b.datetime))
+                        .map(t => {
+                            const dt = new Date(t.datetime);
+                            const dateStr = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+                            const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                            const desc = (t.description || '').length > 70
+                                ? t.description.substring(0, 70) + '...'
+                                : (t.description || '');
+                            return [
+                                `#${t.number || '-'}`,
+                                `${dateStr} ${timeStr}`,
+                                t.requester || '-',
+                                t.unit || '-',
+                                t.analyst || '-',
+                                t.category || '-',
+                                desc
+                            ];
+                        });
+
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Nº', 'Data/Hora', 'Solicitante', 'Unidade', 'Analista', 'Categoria', 'Detalhes da Solução']],
+                        body: detailRows,
+                        theme: 'striped',
+                        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', fontSize: 7.5, cellPadding: 2.5 },
+                        bodyStyles: { fontSize: 7, textColor: [51, 65, 85], cellPadding: 2, overflow: 'linebreak' },
+                        alternateRowStyles: { fillColor: [248, 250, 252] },
+                        columnStyles: {
+                            0: { cellWidth: 18, fontStyle: 'bold', halign: 'center' },
+                            1: { cellWidth: 22, halign: 'center' },
+                            2: { cellWidth: 26 },
+                            3: { cellWidth: 22 },
+                            4: { cellWidth: 24 },
+                            5: { cellWidth: 24 },
+                            6: { cellWidth: 'auto' }
+                        },
+                        margin: { left: 10, right: 10 },
                         didDrawPage: (data) => {
                             const pageCount = doc.internal.getNumberOfPages();
-                            doc.setFontSize(8);
+                            doc.setFontSize(7);
                             doc.setTextColor(148, 163, 184);
                             doc.text(
                                 `Página ${data.pageNumber} de ${pageCount}`,
                                 pageWidth - 14,
-                                pageHeight - 10,
+                                pageHeight - 8,
                                 { align: 'right' }
                             );
                             doc.text(
-                                'Gestão de Atendimentos — Relatório confidencial',
+                                'Gestão de Atendimentos TI — Documento Confidencial',
                                 14,
-                                pageHeight - 10
+                                pageHeight - 8
                             );
                         }
                     });
@@ -1368,20 +1438,11 @@
                     const pageCount = doc.internal.getNumberOfPages();
                     doc.setFontSize(8);
                     doc.setTextColor(148, 163, 184);
-                    doc.text(
-                        `Página 1 de ${pageCount}`,
-                        pageWidth - 14,
-                        pageHeight - 10,
-                        { align: 'right' }
-                    );
-                    doc.text(
-                        'Gestão de Atendimentos — Relatório confidencial',
-                        14,
-                        pageHeight - 10
-                    );
+                    doc.text(`Página 1 de ${pageCount}`, pageWidth - 14, pageHeight - 10, { align: 'right' });
+                    doc.text('Gestão de Atendimentos TI — Documento Confidencial', 14, pageHeight - 10);
                 }
 
-                doc.save(`chamados_finalizados_${new Date().toISOString().slice(0,10)}.pdf`);
+                doc.save(`relatorio_chamados_${periodKey}_${new Date().toISOString().slice(0,10)}.pdf`);
                 showToast('Relatório PDF gerado com sucesso!');
             } catch (err) {
                 console.error('Erro ao gerar PDF:', err);
@@ -1395,7 +1456,7 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (Array.isArray(imported)) {
-                        tickets = imported;
+                        tickets = imported.map(t => ({ ...t, analyst: t.analyst || '' }));
                         saveToLocalStorage();
                         refreshView();
                         showToast('Backup importado com sucesso!');
