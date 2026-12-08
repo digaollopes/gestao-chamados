@@ -98,6 +98,23 @@
             margin: 0;
         }
         #duplicateQuantity { -moz-appearance: textfield; }
+
+        /* Melhorias visuais adicionais */
+        .stat-card-gradient {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+        }
+        .dark .stat-card-gradient {
+            background: linear-gradient(135deg, rgba(30,41,59,0.9) 0%, rgba(30,41,59,0.7) 100%);
+        }
+        .table-row-hover {
+            transition: all 0.15s ease;
+        }
+        .table-row-hover:hover {
+            background-color: rgba(241, 245, 249, 0.7);
+        }
+        .dark .table-row-hover:hover {
+            background-color: rgba(30, 41, 59, 0.5);
+        }
     </style>
 </head>
 <body class="app-bg bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-full flex flex-col transition-colors duration-300 antialiased">
@@ -175,7 +192,7 @@
         </div>
 
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+            <div class="group stat-card-gradient p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-brand-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
                 <div class="flex items-center justify-between mb-3 relative">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Atendimentos</span>
@@ -187,7 +204,7 @@
                 <div class="text-[11px] text-slate-400 mt-1 font-medium" id="statPeriodLabel">No período selecionado</div>
             </div>
 
-            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+            <div class="group stat-card-gradient p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
                 <div class="flex items-center justify-between mb-3 relative">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chamados Concluídos</span>
@@ -199,7 +216,7 @@
                 <div class="text-[11px] text-slate-400 mt-1 font-medium">Atendidos & com nº de chamado</div>
             </div>
 
-            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-amber-200/70 dark:border-amber-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+            <div class="group stat-card-gradient p-4 rounded-xl border border-amber-200/70 dark:border-amber-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-amber-500/8 to-transparent rounded-full -mr-8 -mt-8"></div>
                 <div class="flex items-center justify-between mb-3 relative">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Aguardando Chamado</span>
@@ -211,7 +228,7 @@
                 <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-1 font-semibold">Atendidos, pedida a abertura</div>
             </div>
 
-            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-200/70 dark:border-emerald-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+            <div class="group stat-card-gradient p-4 rounded-xl border border-emerald-200/70 dark:border-emerald-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
                 <div class="flex items-center justify-between mb-3 relative">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Finalizados</span>
@@ -287,9 +304,9 @@
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
                         <tr>
-                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Identificação</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Chamados</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Data/Hora</th>
-                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Solicitante / Local</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Solicitante</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Unidade</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Analista</th>
                             <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Detalhes da Solução</th>
@@ -597,7 +614,6 @@
                 ];
                 saveToLocalStorage();
             }
-            // Normaliza registros antigos (adiciona campo analyst se ausente)
             tickets = tickets.map(t => ({ ...t, analyst: t.analyst || '' }));
             refreshView();
         }
@@ -698,7 +714,7 @@
 
             filtered.forEach(t => {
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors";
+                tr.className = "table-row-hover";
 
                 const dt = new Date(t.datetime);
                 const formattedDate = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1365,7 +1381,7 @@
                     currentY = doc.lastAutoTable.finalY + 8;
                 }
 
-                // ============ DETALHAMENTO ============
+                // ============ DETALHAMENTO (SEM COLUNA DE DETALHES DA SOLUÇÃO) ============
                 if (completedTickets.length > 0) {
                     if (currentY > pageHeight - 60) { doc.addPage(); currentY = 20; }
 
@@ -1381,38 +1397,33 @@
                             const dt = new Date(t.datetime);
                             const dateStr = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
                             const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                            const desc = (t.description || '').length > 70
-                                ? t.description.substring(0, 70) + '...'
-                                : (t.description || '');
                             return [
                                 `#${t.number || '-'}`,
                                 `${dateStr} ${timeStr}`,
                                 t.requester || '-',
                                 t.unit || '-',
                                 t.analyst || '-',
-                                t.category || '-',
-                                desc
+                                t.category || '-'
                             ];
                         });
 
                     doc.autoTable({
                         startY: currentY,
-                        head: [['Nº', 'Data/Hora', 'Solicitante', 'Unidade', 'Analista', 'Categoria', 'Detalhes da Solução']],
+                        head: [['Nº', 'Data/Hora', 'Solicitante', 'Unidade', 'Analista', 'Categoria']],
                         body: detailRows,
                         theme: 'striped',
                         headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', fontSize: 7.5, cellPadding: 2.5 },
-                        bodyStyles: { fontSize: 7, textColor: [51, 65, 85], cellPadding: 2, overflow: 'linebreak' },
+                        bodyStyles: { fontSize: 7, textColor: [51, 65, 85], cellPadding: 2 },
                         alternateRowStyles: { fillColor: [248, 250, 252] },
                         columnStyles: {
-                            0: { cellWidth: 18, fontStyle: 'bold', halign: 'center' },
-                            1: { cellWidth: 22, halign: 'center' },
-                            2: { cellWidth: 26 },
-                            3: { cellWidth: 22 },
-                            4: { cellWidth: 24 },
-                            5: { cellWidth: 24 },
-                            6: { cellWidth: 'auto' }
+                            0: { cellWidth: 22, fontStyle: 'bold', halign: 'center' },
+                            1: { cellWidth: 30, halign: 'center' },
+                            2: { cellWidth: 40 },
+                            3: { cellWidth: 35 },
+                            4: { cellWidth: 40 },
+                            5: { cellWidth: 'auto' }
                         },
-                        margin: { left: 10, right: 10 },
+                        margin: { left: 14, right: 14 },
                         didDrawPage: (data) => {
                             const pageCount = doc.internal.getNumberOfPages();
                             doc.setFontSize(7);
@@ -1423,8 +1434,9 @@
                                 pageHeight - 8,
                                 { align: 'right' }
                             );
+                            // Rodapé sem a frase "Documento Confidencial"
                             doc.text(
-                                'Gestão de Atendimentos TI — Documento Confidencial',
+                                'Gestão de Atendimentos TI',
                                 14,
                                 pageHeight - 8
                             );
@@ -1439,7 +1451,7 @@
                     doc.setFontSize(8);
                     doc.setTextColor(148, 163, 184);
                     doc.text(`Página 1 de ${pageCount}`, pageWidth - 14, pageHeight - 10, { align: 'right' });
-                    doc.text('Gestão de Atendimentos TI — Documento Confidencial', 14, pageHeight - 10);
+                    doc.text('Gestão de Atendimentos TI', 14, pageHeight - 10);
                 }
 
                 doc.save(`relatorio_chamados_${periodKey}_${new Date().toISOString().slice(0,10)}.pdf`);
