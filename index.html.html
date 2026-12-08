@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle de Chamados e Atendimentos TI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF para exportação em PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- Fonte Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 1px 2px 0 rgb(0 0 0 / 0.03), 0 1px 3px 0 rgb(0 0 0 / 0.05)',
+                        'card': '0 1px 3px 0 rgb(0 0 0 / 0.04), 0 4px 12px -2px rgb(0 0 0 / 0.05)',
+                        'glow-emerald': '0 4px 14px -2px rgba(16, 185, 129, 0.35)',
+                        'glow-brand': '0 4px 14px -2px rgba(37, 99, 235, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .app-bg {
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.06) 0px, transparent 50%);
+        }
+        .dark .app-bg {
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeInUp 0.35s ease-out; }
+
+        .glass-header {
+            backdrop-filter: saturate(180%) blur(12px);
+            -webkit-backdrop-filter: saturate(180%) blur(12px);
+        }
+
+        #ticketsTableBody td {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        #ticketsTableBody td .truncate,
+        #ticketsTableBody td[title] {
+            filter: none;
+            opacity: 1;
+            color: #475569;
+        }
+        .dark #ticketsTableBody td .truncate,
+        .dark #ticketsTableBody td[title] {
+            color: #cbd5e1;
+        }
+        #ticketsTableBody tr {
+            filter: none;
+        }
+        #ticketsTableBody, #ticketsTableBody * {
+            filter: none !important;
+            backdrop-filter: none !important;
+        }
+
+        /* Remove setas do input number no modal de duplicação */
+        #duplicateQuantity::-webkit-outer-spin-button,
+        #duplicateQuantity::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        #duplicateQuantity { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="app-bg bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-full flex flex-col transition-colors duration-300 antialiased">
+
+    <header class="glass-header bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800 sticky top-0 z-30 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-glow-emerald">
+                    <i data-lucide="headset" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-[15px] font-bold leading-tight tracking-tight">Gestão de Atendimentos</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Controle de Chamados</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button id="themeToggle" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors" title="Alternar Tema">
+                    <i data-lucide="moon" id="themeIconMoon" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="sun" id="themeIconSun" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+
+                <div class="relative">
+                    <button id="backupBtn" class="flex items-center space-x-1.5 text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-2 rounded-lg font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Dados</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 ml-0.5"></i>
+                    </button>
+                    <div id="backupDropdown" class="hidden absolute right-0 mt-2 w-52 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 py-1 z-40 animate-fade-in">
+                        <button onclick="exportJSON()" class="w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center space-x-2 text-slate-600 dark:text-slate-300">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>Exportar JSON</span>
+                        </button>
+                        <button onclick="exportCSV()" class="w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center space-x-2 text-slate-600 dark:text-slate-300">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-500"></i>
+                            <span>Exportar CSV</span>
+                        </button>
+                        <button onclick="exportPDF()" class="w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center space-x-2 text-slate-600 dark:text-slate-300">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
+                            <span>Exportar PDF</span>
+                        </button>
+                        <hr class="my-1 border-slate-100 dark:border-slate-700">
+                        <label class="w-full text-left px-4 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center space-x-2 cursor-pointer text-slate-600 dark:text-slate-300">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-500"></i>
+                            <span>Importar Backup</span>
+                            <input type="file" id="importInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <button onclick="openModal()" class="group flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm hover:shadow-glow-emerald transition-all duration-200">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-300"></i>
+                    <span>Novo Registro</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-grow w-full">
+
+        <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-soft">
+            <div class="flex items-center space-x-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <div class="p-1.5 bg-brand-50 dark:bg-brand-500/10 rounded-md">
+                    <i data-lucide="filter" class="w-3.5 h-3.5 text-brand-500"></i>
+                </div>
+                <span>Período das Estatísticas</span>
+            </div>
+            <select id="statPeriodFilter" onchange="refreshView()" class="px-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 font-semibold text-slate-700 dark:text-slate-200 transition">
+                <option value="today">Hoje</option>
+                <option value="week">Esta Semana</option>
+                <option value="month" selected>Este Mês</option>
+                <option value="year">Este Ano</option>
+                <option value="all">Todo o Histórico</option>
+            </select>
+        </div>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-brand-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
+                <div class="flex items-center justify-between mb-3 relative">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Atendimentos</span>
+                    <div class="p-1.5 bg-brand-50 dark:bg-brand-500/10 rounded-lg">
+                        <i data-lucide="layers" class="w-4 h-4 text-brand-500"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100" id="statTotal">0</div>
+                <div class="text-[11px] text-slate-400 mt-1 font-medium" id="statPeriodLabel">No período selecionado</div>
+            </div>
+
+            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
+                <div class="flex items-center justify-between mb-3 relative">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chamados Concluídos</span>
+                    <div class="p-1.5 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400" id="statCompleted">0</div>
+                <div class="text-[11px] text-slate-400 mt-1 font-medium">Atendidos & com nº de chamado</div>
+            </div>
+
+            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-amber-200/70 dark:border-amber-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-amber-500/8 to-transparent rounded-full -mr-8 -mt-8"></div>
+                <div class="flex items-center justify-between mb-3 relative">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Aguardando Chamado</span>
+                    <div class="p-1.5 bg-amber-50 dark:bg-amber-500/10 rounded-lg">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-500 animate-pulse"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400" id="statPending">0</div>
+                <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-1 font-semibold">Atendidos, pedida a abertura</div>
+            </div>
+
+            <div class="group bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-200/70 dark:border-emerald-700/40 shadow-card hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-full -mr-8 -mt-8"></div>
+                <div class="flex items-center justify-between mb-3 relative">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Finalizados</span>
+                    <div class="p-1.5 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                </div>
+                <div class="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400" id="statRatio">0%</div>
+                <div class="text-[11px] text-slate-400 mt-1 font-medium">% de chamados finalizados</div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2 tracking-tight">
+                        <div class="p-1.5 bg-brand-50 dark:bg-brand-500/10 rounded-lg">
+                            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-brand-500"></i>
+                        </div>
+                        Atendimentos Diários por Situação
+                    </h2>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded-md">Últimos 15 dias</span>
+                </div>
+                <div class="relative w-full h-72">
+                    <canvas id="ticketsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card flex flex-col justify-between">
+                <div>
+                    <h2 class="font-bold text-sm text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2 tracking-tight">
+                        <div class="p-1.5 bg-indigo-50 dark:bg-indigo-500/10 rounded-lg">
+                            <i data-lucide="donut" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        </div>
+                        Status dos Chamados
+                    </h2>
+                    <div class="relative w-full h-56 flex items-center justify-center">
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-card overflow-hidden">
+            <div class="p-4 border-b border-slate-200/70 dark:border-slate-800 flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+                <div class="relative w-full md:w-80">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar nº, descrição, sala ou solicitante..."
+                        class="w-full pl-9 pr-4 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition placeholder:text-slate-400">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <select id="filterStatus" class="px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition font-semibold text-slate-600 dark:text-slate-300">
+                        <option value="all">Todos os Status</option>
+                        <option value="Aguardando Chamado">⚠️ Aguardando Solicitante Abrir</option>
+                        <option value="Concluído">✅ Concluído (Com Chamado)</option>
+                        <option value="Em Andamento">⏳ Em Andamento</option>
+                        <option value="Cancelado">❌ Cancelado / Não Aberto</option>
+                    </select>
+
+                    <select id="filterCategory" class="px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition font-semibold text-slate-600 dark:text-slate-300">
+                        <option value="all">Todas Categorias</option>
+                        <option value="Projetor/Mídia">Projetor / Mídia</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Software">Software</option>
+                        <option value="Rede">Rede / Conectividade</option>
+                        <option value="Suporte Geral">Suporte Geral</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                        <tr>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Identificação</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Data/Hora</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Solicitante / Local</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Unidade</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">O que foi feito</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Categoria</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider">Status</th>
+                            <th class="py-3 px-4 text-[10px] font-bold uppercase tracking-wider text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ticketsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    </tbody>
+                </table>
+                <div id="emptyState" class="hidden p-8 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-2 stroke-1"></i>
+                    <p class="text-sm">Nenhum atendimento ou chamado encontrado com os filtros atuais.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== MODAL: NOVO/EDITAR REGISTRO ===================== -->
+    <div id="ticketModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all animate-fade-in">
+            <div class="flex justify-between items-center mb-5">
+                <h3 id="modalTitle" class="text-base font-bold tracking-tight">Registrar Atendimento</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="ticketForm" onsubmit="saveTicket(event)" class="space-y-4">
+                <input type="hidden" id="ticketId">
+
+                <div class="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="p-1.5 bg-amber-100 dark:bg-amber-900/50 rounded-lg">
+                            <i data-lucide="clock" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider block text-amber-800 dark:text-amber-300">Pedi para o Solicitante Abrir Chamado</span>
+                            <span class="text-[10px] text-amber-700/80 dark:text-amber-400 font-medium">Atendi presencialmente e aguardo o nº</span>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="isPendingToggle" onchange="togglePendingMode()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+
+                <div id="ticketNumberContainer">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Número do Chamado *</label>
+                    <input type="text" id="ticketNumber" placeholder="Ex: 6126292"
+                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Descrição do Atendimento *</label>
+                    <textarea id="ticketDescription" required rows="2" placeholder="Ex: Troca do cabo HDMI na PSL da sala..."
+                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Solicitante</label>
+                        <input type="text" id="ticketRequester" placeholder="Ex: Prof. João / EMED"
+                            class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Local / Sala</label>
+                        <input type="text" id="ticketLocation" placeholder="Ex: Sala 11 - EMED"
+                            class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Unidade</label>
+                    <input type="text" id="ticketUnit" placeholder="Ex: EMED / EFAI / Administrativo"
+                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Categoria</label>
+                        <select id="ticketCategory" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                            <option value="Projetor/Mídia">Projetor / Mídia</option>
+                            <option value="Hardware">Hardware</option>
+                            <option value="Software">Software</option>
+                            <option value="Rede">Rede / Conectividade</option>
+                            <option value="Suporte Geral">Suporte Geral</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Status</label>
+                        <select id="ticketStatus" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                            <option value="Concluído">Concluído</option>
+                            <option value="Aguardando Chamado">Aguardando Chamado</option>
+                            <option value="Em Andamento">Em Andamento</option>
+                            <option value="Cancelado">Cancelado / Não Aberto</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Data e Hora *</label>
+                    <input type="datetime-local" id="ticketDateTime" required
+                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white shadow-sm hover:shadow-glow-brand transition-all">Salvar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: VINCULAR Nº CHAMADO ===================== -->
+    <div id="linkModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center space-x-2.5 text-emerald-600 dark:text-emerald-400">
+                    <div class="p-1.5 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold tracking-tight">Vincular Número de Chamado</h3>
+                </div>
+                <button onclick="closeLinkModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+                O solicitante abriu o chamado? Insira o número abaixo para alterar o status para <strong class="text-emerald-600 dark:text-emerald-400">Concluído</strong> e contabilizar em chamados oficiais atendidos!
+            </p>
+
+            <form id="linkForm" onsubmit="saveLinkTicket(event)" class="space-y-4">
+                <input type="hidden" id="linkTicketId">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Número do Chamado *</label>
+                    <input type="text" id="linkTicketNumber" required placeholder="Ex: 6126292" autofocus
+                        class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 font-semibold transition">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeLinkModal()" class="px-4 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow-glow-emerald transition-all flex items-center space-x-1.5">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>Vincular e Concluir</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL: DUPLICAR CHAMADO ===================== -->
+    <div id="duplicateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center space-x-2.5 text-indigo-600 dark:text-indigo-400">
+                    <div class="p-1.5 bg-indigo-50 dark:bg-indigo-500/10 rounded-lg">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold tracking-tight">Duplicar Chamado</h3>
+                </div>
+                <button onclick="closeDuplicateModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="duplicateOriginalPreview" class="mb-4 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700">
+                <!-- Preenchido dinamicamente -->
+            </div>
+
+            <form id="duplicateForm" onsubmit="confirmDuplicate(event)" class="space-y-4">
+                <input type="hidden" id="duplicateSourceId">
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Quantidade de Cópias *</label>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="adjustQuantity(-1)" class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <input type="number" id="duplicateQuantity" value="1" min="1" max="50" required
+                            class="flex-1 text-center px-3 py-2 text-lg font-bold rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition">
+                        <button type="button" onclick="adjustQuantity(1)" class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Máximo de 50 cópias por vez.</p>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Como tratar o número do chamado?</label>
+                    <select id="duplicateNumberMode" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition">
+                        <option value="clear">Limpar número (Aguardando Chamado)</option>
+                        <option value="suffix">Manter + sufixo (-1, -2, -3...)</option>
+                        <option value="keep">Manter o mesmo número</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Data/Hora das cópias</label>
+                    <select id="duplicateDateTimeMode" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition">
+                        <option value="now">Usar data/hora atual</option>
+                        <option value="keep">Manter a original</option>
+                        <option value="increment">Incrementar 1 min por cópia</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeDuplicateModal()" class="px-4 py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm hover:shadow-lg transition-all flex items-center space-x-1.5">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Duplicar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================== TOAST ===================== -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm hidden items-center space-x-2 z-50 animate-fade-in">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMsg" class="font-medium">Operação realizada com sucesso!</span>
+    </div>
+
+    <script>
+        let tickets = [];
+        let timeChartInstance = null;
+        let typeChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadTickets();
+            setupEventListeners();
+            lucide.createIcons();
+        });
+
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            document.getElementById('themeToggle').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+                updateCharts();
+            });
+        }
+
+        document.getElementById('backupBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('backupDropdown').classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => {
+            document.getElementById('backupDropdown').classList.add('hidden');
+        });
+
+        function loadTickets() {
+            const data = localStorage.getItem('it_tickets_v3_data');
+            if (data) {
+                try {
+                    tickets = JSON.parse(data);
+                } catch(e) {
+                    tickets = [];
+                }
+            } else {
+                const now = new Date();
+                const yesterday = new Date(Date.now() - 86400000);
+
+                tickets = [
+                    {
+                        id: '1',
+                        number: '6126292',
+                        status: 'Concluído',
+                        description: 'Troca de cabo HDMI na PSL do Ensino Médio após dano por esbarramento',
+                        requester: 'Prof. Marcos',
+                        location: 'Sala 11 (EMED)',
+                        unit: 'EMED',
+                        category: 'Projetor/Mídia',
+                        datetime: now.toISOString()
+                    },
+                    {
+                        id: '2',
+                        number: '',
+                        status: 'Aguardando Chamado',
+                        description: 'Ajuste no projetor e pedido feito ao professor para abrir o chamado referente à Sala 12',
+                        requester: 'Prof. Ana',
+                        location: 'Sala 12 (EMED)',
+                        unit: 'EMED',
+                        category: 'Projetor/Mídia',
+                        datetime: yesterday.toISOString()
+                    }
+                ];
+                saveToLocalStorage();
+            }
+            refreshView();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('it_tickets_v3_data', JSON.stringify(tickets));
+        }
+
+        function refreshView() {
+            renderStats();
+            renderTable();
+            updateCharts();
+        }
+
+        function parseLocalDate(dateStr) {
+            return new Date(dateStr);
+        }
+
+        function filterByPeriod(ticketsList, periodKey) {
+            const now = new Date();
+            return ticketsList.filter(t => {
+                const date = parseLocalDate(t.datetime);
+                if (periodKey === 'today') {
+                    return date.getDate() === now.getDate() &&
+                           date.getMonth() === now.getMonth() &&
+                           date.getFullYear() === now.getFullYear();
+                } else if (periodKey === 'week') {
+                    const startOfWeek = new Date(now);
+                    startOfWeek.setDate(now.getDate() - now.getDay());
+                    startOfWeek.setHours(0,0,0,0);
+                    return date >= startOfWeek;
+                } else if (periodKey === 'month') {
+                    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                } else if (periodKey === 'year') {
+                    return date.getFullYear() === now.getFullYear();
+                }
+                return true;
+            });
+        }
+
+        function renderStats() {
+            const periodKey = document.getElementById('statPeriodFilter').value;
+            const periodTickets = filterByPeriod(tickets, periodKey);
+
+            const total = periodTickets.length;
+            const completed = periodTickets.filter(t => t.status === 'Concluído' && t.number).length;
+            const pending = periodTickets.filter(t => t.status === 'Aguardando Chamado').length;
+            const ratio = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statCompleted').innerText = completed;
+            document.getElementById('statPending').innerText = pending;
+            document.getElementById('statRatio').innerText = `${ratio}%`;
+
+            const labels = {
+                today: 'Registros de hoje',
+                week: 'Registros desta semana',
+                month: 'Registros deste mês',
+                year: 'Registros deste ano',
+                all: 'Todo o histórico de registros'
+            };
+            document.getElementById('statPeriodLabel').innerText = labels[periodKey] || 'No período selecionado';
+        }
+
+        function getFilteredTickets() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+            const categoryFilter = document.getElementById('filterCategory').value;
+
+            return tickets.filter(t => {
+                const matchesSearch = (t.number || '').toLowerCase().includes(search) ||
+                                      (t.description || '').toLowerCase().includes(search) ||
+                                      (t.requester || '').toLowerCase().includes(search) ||
+                                      (t.location || '').toLowerCase().includes(search) ||
+                                      (t.unit || '').toLowerCase().includes(search);
+
+                const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
+                const matchesCategory = categoryFilter === 'all' || t.category === categoryFilter;
+
+                return matchesSearch && matchesStatus && matchesCategory;
+            }).sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('ticketsTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const filtered = getFilteredTickets();
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors";
+
+                const dt = new Date(t.datetime);
+                const formattedDate = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                const formattedTime = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                let ticketBadge = '';
+                if (t.number && t.number.trim() !== '') {
+                    ticketBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50"><i data-lucide="ticket" class="w-3 h-3"></i> #${escapeHtml(t.number)}</span>`;
+                } else {
+                    ticketBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50"><i data-lucide="clock" class="w-3 h-3"></i> Sem nº ainda</span>`;
+                }
+
+                let statusBadge = '';
+                let quickActionBtn = '';
+
+                if (t.status === 'Concluído') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Concluído</span>`;
+                } else if (t.status === 'Aguardando Chamado') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/50"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>Aguardando Chamado</span>`;
+
+                    quickActionBtn = `
+                        <button onclick="openLinkModal('${t.id}')" class="flex items-center space-x-1 px-2 py-1 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md shadow-sm hover:shadow-glow-emerald transition-all" title="Vincular Número do Chamado">
+                            <i data-lucide="link" class="w-3 h-3"></i>
+                            <span>Vincular</span>
+                        </button>
+                    `;
+                } else if (t.status === 'Em Andamento') {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Em Andamento</span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Cancelado</span>`;
+                }
+
+                const requesterText = t.requester || 'Não informado';
+                const locationText = t.location || 'Não informado';
+                const unitText = t.unit || 'Não informada';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4">${ticketBadge}</td>
+                    <td class="py-3 px-4 text-[11px] whitespace-nowrap text-slate-500 dark:text-slate-400 font-medium">${formattedDate} <span class="opacity-60">${formattedTime}</span></td>
+                    <td class="py-3 px-4 text-[11px]">
+                        <div class="font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(requesterText)}</div>
+                        <div class="text-slate-400 dark:text-slate-500">${escapeHtml(locationText)}</div>
+                    </td>
+                    <td class="py-3 px-4 text-[11px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(unitText)}</td>
+                    <td class="py-3 px-4 text-xs max-w-xs text-slate-600 dark:text-slate-300 leading-relaxed" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
+                    <td class="py-3 px-4 text-[11px] text-slate-500 dark:text-slate-400 font-medium">${escapeHtml(t.category)}</td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                    <td class="py-3 px-4 text-right">
+                        <div class="flex items-center justify-end space-x-1.5">
+                            ${quickActionBtn}
+                            <button onclick="openDuplicateModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Duplicar Chamado">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="editTicket('${t.id}')" class="p-1.5 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Editar">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteTicket('${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Excluir">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function setupEventListeners() {
+            ['searchInput', 'filterStatus', 'filterCategory'].forEach(id => {
+                document.getElementById(id).addEventListener('change', renderTable);
+                document.getElementById(id).addEventListener('keyup', renderTable);
+            });
+        }
+
+        function togglePendingMode() {
+            const isPending = document.getElementById('isPendingToggle').checked;
+            const numberContainer = document.getElementById('ticketNumberContainer');
+            const numberInput = document.getElementById('ticketNumber');
+            const statusSelect = document.getElementById('ticketStatus');
+
+            if (isPending) {
+                numberContainer.classList.add('opacity-50');
+                numberInput.value = '';
+                numberInput.disabled = true;
+                numberInput.removeAttribute('required');
+                statusSelect.value = 'Aguardando Chamado';
+            } else {
+                numberContainer.classList.remove('opacity-50');
+                numberInput.disabled = false;
+                numberInput.setAttribute('required', 'required');
+                statusSelect.value = 'Concluído';
+            }
+        }
+
+        function openModal(isEdit = false) {
+            document.getElementById('modalTitle').innerText = isEdit ? 'Editar Registro' : 'Novo Registro de Atendimento';
+            if (!isEdit) {
+                document.getElementById('ticketForm').reset();
+                document.getElementById('ticketId').value = '';
+                document.getElementById('isPendingToggle').checked = false;
+                togglePendingMode();
+
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('ticketDateTime').value = now.toISOString().slice(0,16);
+            }
+            document.getElementById('ticketModal').classList.remove('hidden');
+            document.getElementById('ticketModal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('ticketModal').classList.add('hidden');
+            document.getElementById('ticketModal').classList.remove('flex');
+        }
+
+        function openLinkModal(id) {
+            const ticket = tickets.find(t => t.id === id);
+            if (!ticket) return;
+
+            document.getElementById('linkTicketId').value = ticket.id;
+            document.getElementById('linkTicketNumber').value = '';
+            document.getElementById('linkModal').classList.remove('hidden');
+            document.getElementById('linkModal').classList.add('flex');
+            setTimeout(() => document.getElementById('linkTicketNumber').focus(), 100);
+        }
+
+        function closeLinkModal() {
+            document.getElementById('linkModal').classList.add('hidden');
+            document.getElementById('linkModal').classList.remove('flex');
+        }
+
+        function saveLinkTicket(e) {
+            e.preventDefault();
+            const id = document.getElementById('linkTicketId').value;
+            const number = document.getElementById('linkTicketNumber').value.trim();
+
+            const index = tickets.findIndex(t => t.id === id);
+            if (index !== -1) {
+                tickets[index].number = number;
+                tickets[index].status = 'Concluído';
+                saveToLocalStorage();
+                refreshView();
+                closeLinkModal();
+                showToast(`Chamado #${number} vinculado e concluído!`);
+            }
+        }
+
+        function saveTicket(e) {
+            e.preventDefault();
+            const id = document.getElementById('ticketId').value;
+            const isPending = document.getElementById('isPendingToggle').checked;
+            const number = isPending ? '' : document.getElementById('ticketNumber').value.trim();
+            const description = document.getElementById('ticketDescription').value.trim();
+            const requester = document.getElementById('ticketRequester').value.trim();
+            const location = document.getElementById('ticketLocation').value.trim();
+            const unit = document.getElementById('ticketUnit').value.trim();
+            const category = document.getElementById('ticketCategory').value;
+            const status = isPending ? 'Aguardando Chamado' : document.getElementById('ticketStatus').value;
+            const datetime = document.getElementById('ticketDateTime').value;
+
+            if (id) {
+                const index = tickets.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    tickets[index] = { id, number, description, requester, location, unit, category, status, datetime };
+                    showToast('Atendimento atualizado com sucesso!');
+                }
+            } else {
+                const newTicket = {
+                    id: Date.now().toString(),
+                    number,
+                    description,
+                    requester,
+                    location,
+                    unit,
+                    category,
+                    status,
+                    datetime
+                };
+                tickets.unshift(newTicket);
+                showToast(isPending ? 'Atendimento salvo! Aguardando o cliente abrir o chamado.' : 'Chamado concluído registrado!');
+            }
+
+            saveToLocalStorage();
+            refreshView();
+            closeModal();
+        }
+
+        function editTicket(id) {
+            const ticket = tickets.find(t => t.id === id);
+            if (!ticket) return;
+
+            document.getElementById('ticketId').value = ticket.id;
+            const isPending = (ticket.status === 'Aguardando Chamado') || (!ticket.number);
+            document.getElementById('isPendingToggle').checked = isPending;
+            togglePendingMode();
+
+            if (!isPending) {
+                document.getElementById('ticketNumber').value = ticket.number || '';
+            }
+
+            document.getElementById('ticketDescription').value = ticket.description || '';
+            document.getElementById('ticketRequester').value = ticket.requester || '';
+            document.getElementById('ticketLocation').value = ticket.location || '';
+            document.getElementById('ticketUnit').value = ticket.unit || '';
+            document.getElementById('ticketCategory').value = ticket.category || 'Suporte Geral';
+            document.getElementById('ticketStatus').value = ticket.status || 'Concluído';
+
+            const dt = new Date(ticket.datetime);
+            dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+            document.getElementById('ticketDateTime').value = dt.toISOString().slice(0,16);
+
+            openModal(true);
+        }
+
+        function deleteTicket(id) {
+            if (confirm('Deseja realmente excluir este atendimento?')) {
+                tickets = tickets.filter(t => t.id !== id);
+                saveToLocalStorage();
+                refreshView();
+                showToast('Registro excluído com sucesso!');
+            }
+        }
+
+        // ==================== DUPLICAÇÃO DE CHAMADOS ====================
+
+        function openDuplicateModal(id) {
+            const ticket = tickets.find(t => t.id === id);
+            if (!ticket) return;
+
+            document.getElementById('duplicateSourceId').value = ticket.id;
+            document.getElementById('duplicateQuantity').value = 1;
+
+            // Preview do original
+            const preview = document.getElementById('duplicateOriginalPreview');
+            const numberLabel = ticket.number ? `#${escapeHtml(ticket.number)}` : 'Sem nº';
+            const desc = escapeHtml(ticket.description || '');
+            const descShort = desc.length > 90 ? desc.substring(0, 90) + '...' : desc;
+            preview.innerHTML = `
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Original a ser duplicado</div>
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 break-words">${numberLabel} — ${descShort}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(ticket.requester || 'Não informado')} • ${escapeHtml(ticket.unit || 'Sem unidade')}</div>
+                    </div>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">${escapeHtml(ticket.status)}</span>
+                </div>
+            `;
+
+            document.getElementById('duplicateModal').classList.remove('hidden');
+            document.getElementById('duplicateModal').classList.add('flex');
+            setTimeout(() => {
+                const q = document.getElementById('duplicateQuantity');
+                q.focus();
+                q.select();
+            }, 100);
+            lucide.createIcons();
+        }
+
+        function closeDuplicateModal() {
+            document.getElementById('duplicateModal').classList.add('hidden');
+            document.getElementById('duplicateModal').classList.remove('flex');
+        }
+
+        function adjustQuantity(delta) {
+            const input = document.getElementById('duplicateQuantity');
+            let val = parseInt(input.value) || 1;
+            val = Math.min(50, Math.max(1, val + delta));
+            input.value = val;
+        }
+
+        function confirmDuplicate(e) {
+            e.preventDefault();
+            const sourceId = document.getElementById('duplicateSourceId').value;
+            const quantity = parseInt(document.getElementById('duplicateQuantity').value);
+            const numberMode = document.getElementById('duplicateNumberMode').value;
+            const dateTimeMode = document.getElementById('duplicateDateTimeMode').value;
+
+            if (!quantity || quantity < 1) {
+                alert('Informe uma quantidade válida (mínimo 1).');
+                return;
+            }
+            if (quantity > 50) {
+                alert('O limite máximo é de 50 cópias por vez.');
+                return;
+            }
+
+            const source = tickets.find(t => t.id === sourceId);
+            if (!source) {
+                alert('Chamado original não encontrado.');
+                return;
+            }
+
+            const now = new Date();
+            const copies = [];
+
+            for (let i = 1; i <= quantity; i++) {
+                let newNumber = source.number || '';
+                let newStatus = source.status;
+
+                if (numberMode === 'clear') {
+                    newNumber = '';
+                    newStatus = 'Aguardando Chamado';
+                } else if (numberMode === 'suffix' && newNumber) {
+                    newNumber = `${source.number}-${i}`;
+                }
+
+                let newDateTime = source.datetime;
+                if (dateTimeMode === 'now') {
+                    newDateTime = now.toISOString();
+                } else if (dateTimeMode === 'increment') {
+                    const base = new Date(source.datetime);
+                    base.setMinutes(base.getMinutes() + i);
+                    newDateTime = base.toISOString();
+                }
+
+                copies.push({
+                    id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+                    number: newNumber,
+                    description: source.description,
+                    requester: source.requester,
+                    location: source.location,
+                    unit: source.unit,
+                    category: source.category,
+                    status: newStatus,
+                    datetime: newDateTime
+                });
+            }
+
+            // Insere as cópias no início (mais recentes primeiro)
+            tickets = [...copies.reverse(), ...tickets];
+            saveToLocalStorage();
+            refreshView();
+            closeDuplicateModal();
+            showToast(`${quantity} ${quantity === 1 ? 'cópia criada' : 'cópias criadas'} com sucesso!`);
+        }
+
+        // ==================== GRÁFICOS ====================
+
+        function updateCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+            const fontFamily = '"Plus Jakarta Sans", system-ui, sans-serif';
+
+            const days = [];
+            const completedCounts = [];
+            const pendingCounts = [];
+
+            for (let i = 14; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const dayStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                days.push(dayStr);
+
+                const dayTickets = tickets.filter(t => {
+                    const td = new Date(t.datetime);
+                    return td.getDate() === d.getDate() &&
+                           td.getMonth() === d.getMonth() &&
+                           td.getFullYear() === d.getFullYear();
+                });
+
+                completedCounts.push(dayTickets.filter(t => t.status === 'Concluído' && t.number).length);
+                pendingCounts.push(dayTickets.filter(t => t.status === 'Aguardando Chamado').length);
+            }
+
+            if (timeChartInstance) timeChartInstance.destroy();
+            const ctx1 = document.getElementById('ticketsChart').getContext('2d');
+            timeChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [
+                        {
+                            label: 'Chamados Concluídos',
+                            data: completedCounts,
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 22
+                        },
+                        {
+                            label: 'Aguardando Chamado',
+                            data: pendingCounts,
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 22
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: { top: 8, right: 12, bottom: 4, left: 8 }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                color: textColor,
+                                boxWidth: 10,
+                                boxHeight: 10,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 20,
+                                font: { family: fontFamily, size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: isDark ? '#1e293b' : '#0f172a',
+                            titleFont: { family: fontFamily, size: 12, weight: '600' },
+                            bodyFont: { family: fontFamily, size: 11 },
+                            padding: 14,
+                            cornerRadius: 8,
+                            displayColors: true,
+                            boxPadding: 6,
+                            titleMarginBottom: 8,
+                            bodySpacing: 6
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                color: textColor,
+                                font: { family: fontFamily, size: 10, weight: '500' },
+                                maxRotation: 0,
+                                autoSkip: true,
+                                autoSkipPadding: 8
+                            },
+                            grid: { display: false },
+                            border: { display: false }
+                        },
+                        y: {
+                            stacked: true,
+                            ticks: {
+                                color: textColor,
+                                precision: 0,
+                                font: { family: fontFamily, size: 10, weight: '500' },
+                                padding: 8
+                            },
+                            grid: { color: gridColor, drawBorder: false },
+                            border: { display: false },
+                            beginAtZero: true
+                        }
+                    },
+                    datasets: {
+                        bar: {
+                            categoryPercentage: 0.7,
+                            barPercentage: 0.85
+                        }
+                    }
+                }
+            });
+
+            const periodKey = document.getElementById('statPeriodFilter').value;
+            const periodTickets = filterByPeriod(tickets, periodKey);
+            const completedTotal = periodTickets.filter(t => t.status === 'Concluído').length;
+            const pendingTotal = periodTickets.filter(t => t.status === 'Aguardando Chamado').length;
+            const inProgressTotal = periodTickets.filter(t => t.status === 'Em Andamento').length;
+
+            if (typeChartInstance) typeChartInstance.destroy();
+            const ctx2 = document.getElementById('typeChart').getContext('2d');
+            typeChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Concluídos', 'Aguardando', 'Em Andamento'],
+                    datasets: [{
+                        data: [completedTotal, pendingTotal, inProgressTotal],
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
+                        borderWidth: 0,
+                        hoverOffset: 6,
+                        spacing: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: textColor,
+                                font: { family: fontFamily, size: 10, weight: '600' },
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 12
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: isDark ? '#1e293b' : '#0f172a',
+                            titleFont: { family: fontFamily, size: 12, weight: '600' },
+                            bodyFont: { family: fontFamily, size: 11 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            boxPadding: 4
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== EXPORTAÇÃO ====================
+
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tickets, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `chamados_ti_${new Date().toISOString().slice(0,10)}.json`);
+            dlAnchorElem.click();
+        }
+
+        function exportCSV() {
+            if (tickets.length === 0) {
+                alert('Não há dados para exportar.');
+                return;
+            }
+            let csv = 'ID,NumeroChamado,Status,Solicitante,Local,Unidade,Descricao,Categoria,DataHora\n';
+            tickets.forEach(t => {
+                csv += `"${t.id}","${t.number || ''}","${t.status}","${(t.requester || '').replace(/"/g, '""')}","${(t.location || '').replace(/"/g, '""')}","${(t.unit || '').replace(/"/g, '""')}","${(t.description || '').replace(/"/g, '""')}","${t.category}","${t.datetime}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `chamados_ti_${new Date().toISOString().slice(0,10)}.csv`);
+            link.click();
+        }
+
+        function exportPDF() {
+            if (tickets.length === 0) {
+                alert('Não há dados para exportar.');
+                return;
+            }
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+
+                const periodKey = document.getElementById('statPeriodFilter').value;
+                const periodTickets = filterByPeriod(tickets, periodKey);
+                const completedTickets = periodTickets.filter(t => t.status === 'Concluído' && t.number);
+                const totalAtendidos = completedTickets.length;
+
+                const periodLabels = {
+                    today: 'Hoje',
+                    week: 'Esta Semana',
+                    month: 'Este Mês',
+                    year: 'Este Ano',
+                    all: 'Todo o Histórico'
+                };
+                const periodLabel = periodLabels[periodKey] || 'Período selecionado';
+
+                // Cabeçalho
+                doc.setFillColor(16, 185, 129);
+                doc.rect(0, 0, pageWidth, 38, 'F');
+
+                doc.setFillColor(5, 150, 105);
+                doc.rect(0, 34, pageWidth, 4, 'F');
+
+                doc.setTextColor(255, 255, 255);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(20);
+                doc.text('Gestão de Atendimentos', 14, 16);
+
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'normal');
+                doc.text('Relatório de Chamados Finalizados', 14, 24);
+
+                doc.setFontSize(9);
+                doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, pageWidth - 14, 16, { align: 'right' });
+                doc.text(`Período: ${periodLabel}`, pageWidth - 14, 24, { align: 'right' });
+
+                // Card destaque
+                let currentY = 50;
+
+                doc.setFillColor(236, 253, 245);
+                doc.roundedRect(14, currentY, pageWidth - 28, 30, 4, 4, 'F');
+                doc.setFillColor(16, 185, 129);
+                doc.roundedRect(14, currentY, 5, 30, 2.5, 2.5, 'F');
+
+                doc.setTextColor(71, 85, 105);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.text('TOTAL DE CHAMADOS FINALIZADOS', 24, currentY + 10);
+
+                doc.setTextColor(5, 150, 105);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(22);
+                doc.text(String(totalAtendidos), 24, currentY + 24);
+
+                doc.setTextColor(100, 116, 139);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.text(`no período: ${periodLabel}`, pageWidth - 20, currentY + 24, { align: 'right' });
+
+                currentY += 42;
+
+                // Tabela por unidade
+                if (completedTickets.length > 0) {
+                    doc.setFontSize(12);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(30, 41, 59);
+                    doc.text('Unidades dos Atendimentos Realizados', 14, currentY);
+
+                    currentY += 6;
+
+                    const unitMap = {};
+                    completedTickets.forEach(t => {
+                        const u = (t.unit && t.unit.trim() !== '') ? t.unit.trim() : 'Não informada';
+                        unitMap[u] = (unitMap[u] || 0) + 1;
+                    });
+
+                    const unitRows = Object.entries(unitMap)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([unit, count]) => [unit, String(count)]);
+
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [['Unidade', 'Total de Chamados Finalizados']],
+                        body: unitRows,
+                        theme: 'grid',
+                        headStyles: {
+                            fillColor: [16, 185, 129],
+                            textColor: 255,
+                            fontStyle: 'bold',
+                            fontSize: 10,
+                            halign: 'left'
+                        },
+                        bodyStyles: {
+                            fontSize: 10,
+                            textColor: [51, 65, 85],
+                            cellPadding: 4
+                        },
+                        alternateRowStyles: {
+                            fillColor: [236, 253, 245]
+                        },
+                        columnStyles: {
+                            0: { cellWidth: 120, fontStyle: 'bold' },
+                            1: { cellWidth: 50, halign: 'center', fontStyle: 'bold' }
+                        },
+                        margin: { left: 14, right: 14 },
+                        didDrawPage: (data) => {
+                            const pageCount = doc.internal.getNumberOfPages();
+                            doc.setFontSize(8);
+                            doc.setTextColor(148, 163, 184);
+                            doc.text(
+                                `Página ${data.pageNumber} de ${pageCount}`,
+                                pageWidth - 14,
+                                pageHeight - 10,
+                                { align: 'right' }
+                            );
+                            doc.text(
+                                'Gestão de Atendimentos — Relatório confidencial',
+                                14,
+                                pageHeight - 10
+                            );
+                        }
+                    });
+                } else {
+                    doc.setFontSize(10);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text('Nenhum chamado finalizado no período selecionado.', 14, currentY);
+
+                    const pageCount = doc.internal.getNumberOfPages();
+                    doc.setFontSize(8);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text(
+                        `Página 1 de ${pageCount}`,
+                        pageWidth - 14,
+                        pageHeight - 10,
+                        { align: 'right' }
+                    );
+                    doc.text(
+                        'Gestão de Atendimentos — Relatório confidencial',
+                        14,
+                        pageHeight - 10
+                    );
+                }
+
+                doc.save(`chamados_finalizados_${new Date().toISOString().slice(0,10)}.pdf`);
+                showToast('Relatório PDF gerado com sucesso!');
+            } catch (err) {
+                console.error('Erro ao gerar PDF:', err);
+                alert('Erro ao gerar o PDF. Verifique o console para mais detalhes.');
+            }
+        }
+
+        function importJSON(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        tickets = imported;
+                        saveToLocalStorage();
+                        refreshView();
+                        showToast('Backup importado com sucesso!');
+                    } else {
+                        alert('Arquivo de backup inválido.');
+                    }
+                } catch(err) {
+                    alert('Erro ao carregar arquivo de backup.');
+                }
+            };
+            fileReader.readAsText(event.target.files[0]);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+    </script>
+</body>
+</html>
